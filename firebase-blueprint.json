@@ -1,0 +1,474 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized agency administrator record for RBAC.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Verified administrator email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Administrator display name."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "super_admin"],
+          "description": "Administrative role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        }
+      },
+      "required": ["email", "displayName", "role", "createdAt"]
+    },
+    "Agent": {
+      "title": "Agent",
+      "description": "Licensed Kenyan real estate advisor profile.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Full name of the advisor."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Agency title or role."
+        },
+        "specialty": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150,
+          "description": "Property segment and regional focus."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500,
+          "description": "Advisor biography and track record."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30,
+          "pattern": "^\\+?254[0-9\\s\\-]{7,20}$",
+          "description": "Kenyan phone number in +254 format."
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^254[0-9]{9,12}$",
+          "description": "WhatsApp number without plus sign (e.g. 254722000111)."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Agency business email."
+        },
+        "officeLocation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Primary Kenyan office branch."
+        },
+        "earbLicense": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Kenyan Estate Agents Registration Board (EARB) license reference."
+        },
+        "photoUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250000,
+          "description": "Advisor portrait URL or compressed data URI."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the advisor is currently active on the roster."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "role",
+        "specialty",
+        "bio",
+        "phone",
+        "whatsapp",
+        "email",
+        "officeLocation",
+        "earbLicense",
+        "photoUrl",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Property": {
+      "title": "Property",
+      "description": "Verified Kenyan real estate listing for sale or rent.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 140
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["sale", "rent"]
+        },
+        "propertyType": {
+          "type": "string",
+          "enum": ["House", "Apartment", "Villa", "Townhouse", "Commercial", "Land"]
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["Available", "Under Offer", "Sold", "Let"]
+        },
+        "priceKes": {
+          "type": "number"
+        },
+        "pricePeriod": {
+          "type": "string",
+          "enum": ["total", "month"]
+        },
+        "county": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 200
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "bedrooms": {
+          "type": "number"
+        },
+        "bathrooms": {
+          "type": "number"
+        },
+        "areaSqm": {
+          "type": "number"
+        },
+        "landSizeAcres": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 4000
+        },
+        "interiorDetails": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "features": {
+          "type": "array"
+        },
+        "images": {
+          "type": "array"
+        },
+        "agentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "category",
+        "propertyType",
+        "availability",
+        "priceKes",
+        "pricePeriod",
+        "county",
+        "neighborhood",
+        "address",
+        "lat",
+        "lng",
+        "bedrooms",
+        "bathrooms",
+        "areaSqm",
+        "landSizeAcres",
+        "description",
+        "features",
+        "images",
+        "agentId",
+        "featured",
+        "referenceCode",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Property viewing enquiry or general agency contact lead.",
+      "type": "object",
+      "properties": {
+        "enquiryType": {
+          "type": "string",
+          "enum": ["property", "general"]
+        },
+        "propertyId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "propertyTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "preferredDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Contacted", "Viewing Scheduled", "Closed"]
+        },
+        "assignedAgentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "enquiryType",
+        "propertyId",
+        "propertyTitle",
+        "fullName",
+        "email",
+        "phone",
+        "preferredDate",
+        "message",
+        "status",
+        "assignedAgentId",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PropertySubmission": {
+      "title": "PropertySubmission",
+      "description": "Owner-submitted property awaiting agency verification.",
+      "type": "object",
+      "properties": {
+        "ownerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "ownerPhone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["sale", "rent"]
+        },
+        "propertyType": {
+          "type": "string",
+          "enum": ["House", "Apartment", "Villa", "Townhouse", "Commercial", "Land"]
+        },
+        "askingPriceKes": {
+          "type": "number"
+        },
+        "county": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "bedrooms": {
+          "type": "number"
+        },
+        "bathrooms": {
+          "type": "number"
+        },
+        "areaSqm": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 3000
+        },
+        "titleDeedReady": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Review", "Approved", "Archived"]
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerName",
+        "ownerEmail",
+        "ownerPhone",
+        "title",
+        "category",
+        "propertyType",
+        "askingPriceKes",
+        "county",
+        "neighborhood",
+        "bedrooms",
+        "bathrooms",
+        "areaSqm",
+        "description",
+        "titleDeedReady",
+        "status",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized agency admin accounts."
+    },
+    "/agents/{agentId}": {
+      "schema": { "$ref": "#/entities/Agent" },
+      "description": "Public directory of licensed Kenyan real estate advisors."
+    },
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/Property" },
+      "description": "Published property listings across Nairobi and Kenya."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Private customer enquiries and viewing requests (admin-only reads)."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/PropertySubmission" },
+      "description": "Owner-submitted property listings awaiting verification (admin-only reads)."
+    }
+  }
+}

@@ -1,0 +1,281 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email.lower() == 'calebmoegi@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.role is string && data.role in ['admin', 'super_admin'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAgent(data) {
+      return data.keys().hasAll([
+          'name', 'role', 'specialty', 'bio', 'phone', 'whatsapp',
+          'email', 'officeLocation', 'earbLicense', 'photoUrl', 'active',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'role', 'specialty', 'bio', 'phone', 'whatsapp',
+          'email', 'officeLocation', 'earbLicense', 'photoUrl', 'active',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.role is string && data.role.size() >= 2 && data.role.size() <= 100 &&
+        data.specialty is string && data.specialty.size() >= 2 && data.specialty.size() <= 150 &&
+        data.bio is string && data.bio.size() >= 10 && data.bio.size() <= 1500 &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 30 &&
+        data.whatsapp is string && data.whatsapp.size() >= 9 && data.whatsapp.size() <= 20 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.officeLocation is string && data.officeLocation.size() >= 2 && data.officeLocation.size() <= 100 &&
+        data.earbLicense is string && data.earbLicense.size() >= 2 && data.earbLicense.size() <= 60 &&
+        data.photoUrl is string && data.photoUrl.size() >= 1 && data.photoUrl.size() <= 250000 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProperty(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'category', 'propertyType', 'availability',
+          'priceKes', 'pricePeriod', 'county', 'neighborhood', 'address',
+          'lat', 'lng', 'bedrooms', 'bathrooms', 'areaSqm', 'landSizeAcres',
+          'description', 'features', 'images', 'agentId', 'featured',
+          'referenceCode', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'slug', 'category', 'propertyType', 'availability',
+          'priceKes', 'pricePeriod', 'county', 'neighborhood', 'address',
+          'lat', 'lng', 'bedrooms', 'bathrooms', 'areaSqm', 'landSizeAcres',
+          'description', 'interiorDetails', 'features', 'images', 'agentId', 'featured',
+          'referenceCode', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 5 && data.title.size() <= 140 &&
+        data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 140 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.category is string && data.category in ['sale', 'rent'] &&
+        data.propertyType is string && data.propertyType in ['House', 'Apartment', 'Villa', 'Townhouse', 'Commercial', 'Land'] &&
+        data.availability is string && data.availability in ['Available', 'Under Offer', 'Sold', 'Let'] &&
+        data.priceKes is number && data.priceKes > 0 &&
+        data.pricePeriod is string && data.pricePeriod in ['total', 'month'] &&
+        data.county is string && data.county.size() >= 2 && data.county.size() <= 60 &&
+        data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 80 &&
+        data.address is string && data.address.size() >= 4 && data.address.size() <= 200 &&
+        data.lat is number && data.lat >= -5.5 && data.lat <= 5.5 &&
+        data.lng is number && data.lng >= 33.0 && data.lng <= 42.5 &&
+        data.bedrooms is number && data.bedrooms >= 0 && data.bedrooms <= 30 &&
+        data.bathrooms is number && data.bathrooms >= 0 && data.bathrooms <= 30 &&
+        data.areaSqm is number && data.areaSqm > 0 &&
+        data.landSizeAcres is number && data.landSizeAcres >= 0 &&
+        data.description is string && data.description.size() >= 20 && data.description.size() <= 4000 &&
+        (!('interiorDetails' in data) || (data.interiorDetails is string && data.interiorDetails.size() <= 1500)) &&
+        data.features is list && data.features.size() <= 20 &&
+        (data.features.size() == 0 || (data.features[0] is string && data.features[0].size() <= 80)) &&
+        data.images is list && data.images.size() >= 1 && data.images.size() <= 6 &&
+        data.images[0] is string && data.images[0].size() >= 5 && data.images[0].size() <= 250000 &&
+        isValidId(data.agentId) &&
+        data.featured is bool &&
+        data.referenceCode is string && data.referenceCode.size() >= 3 && data.referenceCode.size() <= 40 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'enquiryType', 'propertyId', 'propertyTitle', 'fullName', 'email',
+          'phone', 'preferredDate', 'message', 'status', 'assignedAgentId',
+          'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'enquiryType', 'propertyId', 'propertyTitle', 'fullName', 'email',
+          'phone', 'preferredDate', 'message', 'status', 'assignedAgentId',
+          'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.enquiryType is string && data.enquiryType in ['property', 'general'] &&
+        data.propertyId is string && data.propertyId.size() <= 128 &&
+        data.propertyTitle is string && data.propertyTitle.size() <= 140 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 30 &&
+        data.preferredDate is string && data.preferredDate.size() <= 40 &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 2000 &&
+        data.status is string && data.status in ['New', 'Contacted', 'Viewing Scheduled', 'Closed'] &&
+        data.assignedAgentId is string && data.assignedAgentId.size() <= 128 &&
+        data.adminNotes is string && data.adminNotes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'ownerName', 'ownerEmail', 'ownerPhone', 'title', 'category',
+          'propertyType', 'askingPriceKes', 'county', 'neighborhood',
+          'bedrooms', 'bathrooms', 'areaSqm', 'description',
+          'titleDeedReady', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerName', 'ownerEmail', 'ownerPhone', 'title', 'category',
+          'propertyType', 'askingPriceKes', 'county', 'neighborhood',
+          'bedrooms', 'bathrooms', 'areaSqm', 'description',
+          'titleDeedReady', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 100 &&
+        data.ownerEmail is string && data.ownerEmail.size() >= 5 && data.ownerEmail.size() <= 120 &&
+        data.ownerPhone is string && data.ownerPhone.size() >= 8 && data.ownerPhone.size() <= 30 &&
+        data.title is string && data.title.size() >= 5 && data.title.size() <= 140 &&
+        data.category is string && data.category in ['sale', 'rent'] &&
+        data.propertyType is string && data.propertyType in ['House', 'Apartment', 'Villa', 'Townhouse', 'Commercial', 'Land'] &&
+        data.askingPriceKes is number && data.askingPriceKes > 0 &&
+        data.county is string && data.county.size() >= 2 && data.county.size() <= 60 &&
+        data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 80 &&
+        data.bedrooms is number && data.bedrooms >= 0 && data.bedrooms <= 30 &&
+        data.bathrooms is number && data.bathrooms >= 0 && data.bathrooms <= 30 &&
+        data.areaSqm is number && data.areaSqm > 0 &&
+        data.description is string && data.description.size() >= 20 && data.description.size() <= 3000 &&
+        data.titleDeedReady is bool &&
+        data.status is string && data.status in ['Pending Review', 'Approved', 'Archived'] &&
+        data.adminNotes is string && data.adminNotes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Admins RBAC registry
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin() && resource.data.role in ['admin', 'super_admin'];
+      allow create: if isAdmin() && isValidId(adminId) && isValidAdminUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(adminId) && isValidAdminUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role']);
+      allow delete: if isAdmin() && isValidId(adminId) && adminId != request.auth.uid;
+    }
+
+    // Licensed Kenyan real estate advisors
+    match /agents/{agentId} {
+      allow get: if isValidId(agentId);
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin() && isValidId(agentId) && isValidAgent(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(agentId) && isValidAgent(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'role', 'specialty', 'bio', 'phone', 'whatsapp',
+          'email', 'officeLocation', 'earbLicense', 'photoUrl', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(agentId);
+    }
+
+    // Property listings
+    match /properties/{propertyId} {
+      allow get: if isValidId(propertyId);
+      allow list: if resource.data.availability in ['Available', 'Under Offer', 'Sold', 'Let'] || isAdmin();
+      allow create: if isAdmin() && isValidId(propertyId) && isValidProperty(incoming()) &&
+        existsAfter(/databases/$(database)/documents/agents/$(incoming().agentId)) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(propertyId) && isValidProperty(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['availability', 'updatedAt']) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'slug', 'category', 'propertyType', 'availability',
+              'priceKes', 'pricePeriod', 'county', 'neighborhood', 'address',
+              'lat', 'lng', 'bedrooms', 'bathrooms', 'areaSqm', 'landSizeAcres',
+              'description', 'interiorDetails', 'features', 'images', 'agentId', 'featured',
+              'referenceCode', 'updatedAt'
+            ]) &&
+            existsAfter(/databases/$(database)/documents/agents/$(incoming().agentId))
+          )
+        );
+      allow delete: if isAdmin() && isValidId(propertyId);
+    }
+
+    // Private customer enquiries & viewing requests
+    match /enquiries/{enquiryId} {
+      allow get: if isAdmin() && isValidId(enquiryId);
+      allow list: if isAdmin() && resource.data.status in ['New', 'Contacted', 'Viewing Scheduled', 'Closed'];
+      allow create: if isValidId(enquiryId) && isValidEnquiry(incoming()) &&
+        incoming().status == 'New' &&
+        incoming().assignedAgentId == '' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(enquiryId) && isValidEnquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'assignedAgentId', 'adminNotes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    // Owner-submitted property leads
+    match /submissions/{submissionId} {
+      allow get: if isAdmin() && isValidId(submissionId);
+      allow list: if isAdmin() && resource.data.status in ['Pending Review', 'Approved', 'Archived'];
+      allow create: if isValidId(submissionId) && isValidSubmission(incoming()) &&
+        incoming().status == 'Pending Review' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(submissionId) && isValidSubmission(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNotes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(submissionId);
+    }
+  }
+}
